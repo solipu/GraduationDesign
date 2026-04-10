@@ -1,0 +1,179 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --primary:       #{$primary};
+  --primary-dark:  #{$primary-dark};
+  --accent:        #{$accent};
+  --success:       #{$success};
+  --warning:       #{$warning};
+  --danger:        #{$danger};
+  --bg-base:       #{$bg-base};
+  --bg-surface:    #{$bg-surface};
+  --bg-card:       #{$bg-card};
+  --bg-hover:      #{$bg-hover};
+  --bg-border:     #{$bg-border};
+  --text-primary:  #{$text-primary};
+  --text-secondary:#{$text-secondary};
+  --text-muted:    #{$text-muted};
+  --border-color:  #{$border-color};
+  --font-display:  #{$font-display};
+  --font-body:     #{$font-body};
+  --font-mono:     #{$font-mono};
+  --sidebar-width: #{$sidebar-width};
+  --header-height: #{$header-height};
+}
+
+html, body {
+  height: 100%;
+  font-family: $font-body;
+  font-size: 14px;
+  color: $text-primary;
+  background: $bg-base;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { height: 100%; }
+
+a { color: $primary-light; text-decoration: none; }
+a:hover { color: $accent-light; }
+
+// ===== NProgress 进度条 =====
+#nprogress .bar { background: $accent !important; height: 3px !important; }
+#nprogress .peg { box-shadow: 0 0 10px $accent, 0 0 5px $accent !important; }
+
+// ===== Element UI 主题覆盖 =====
+.el-button--primary {
+  background: $primary !important;
+  border-color: $primary !important;
+  font-family: $font-body;
+  &:hover { background: $primary-light !important; border-color: $primary-light !important; }
+}
+
+// 表格整体样式增强
+.el-table {
+  background: $bg-card !important;
+  color: #FFFFFF !important;           // 文字纯白，提高对比
+  font-family: $font-body;
+
+  // 表头样式
+  th.el-table__cell {
+    background: #1F2C48 !important;    // 更深背景突出表头
+    color: #FFFFFF !important;
+    border-bottom: 1px solid $border-color !important;
+    font-weight: 600;                  // 加粗
+    letter-spacing: 0.05em;
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+
+  // 表格行
+  td.el-table__cell {
+    border-bottom: 1px solid $bg-border !important;
+    background: $bg-card !important;
+    color: #FFFFFF !important;         // 白色文字
+    font-size: 14px;
+  }
+
+  // 悬停行高亮（更亮）
+  tr:hover td.el-table__cell {
+    background: #2A3A5C !important;    // 比默认悬停更亮
+  }
+
+  .el-table__empty-block {
+    background: transparent;
+    color: #FFFFFF;
+  }
+  .el-table__empty-text {
+    color: #CCCCCC;
+  }
+}
+
+.el-table::before { height: 0; }
+
+// 分页组件样式增强（使分页按钮更明显）
+.el-pagination {
+  .el-pager li {
+    background: $bg-card;
+    color: #FFFFFF;                    // 白色数字
+    border: 1px solid $border-color;
+    &:hover {
+      color: $primary-light;
+    }
+  }
+  .el-pager li.active {
+    background: $primary;
+    color: #fff;
+    border-color: $primary;
+  }
+  button {
+    background: $bg-card !important;
+    color: #FFFFFF !important;
+    border: 1px solid $border-color;
+  }
+}
+
+// 输入框文字颜色增强
+.el-input__inner {
+  background: $bg-card !important;
+  border-color: $border-color !important;
+  color: #FFFFFF !important;           // 输入框文字白色
+  &::placeholder {
+    color: #AAAAAA !important;         // 占位符亮灰
+  }
+}
+.el-form-item__label { color: $text-secondary !important; }
+.el-tag { font-family: $font-mono; font-size: 11px; }
+
+.el-date-editor .el-input__inner { background: $bg-card !important; }
+.el-picker-panel { background: $bg-surface !important; border-color: $border-color !important; color: $text-primary !important; }
+
+// ===== 通用卡片 =====
+.ww-card {
+  background: $bg-card;
+  border: 1px solid $bg-border;
+  border-radius: $radius-lg;
+  padding: 20px 24px;
+  transition: $transition;
+  &:hover { border-color: $border-light; box-shadow: $shadow-md; }
+}
+
+// ===== 数据类型标签 =====
+.tag-optical {
+  background: rgba($primary, 0.15);
+  color: $primary-light;
+  border: 1px solid rgba($primary, 0.3);
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-family: $font-mono;
+}
+.tag-acoustic {
+  background: rgba($success, 0.15);
+  color: $success;
+  border: 1px solid rgba($success, 0.3);
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-family: $font-mono;
+}
+.tag-analysis {
+  background: rgba($accent, 0.15);
+  color: $accent-light;
+  border: 1px solid rgba($accent, 0.3);
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-family: $font-mono;
+}
+
+// ===== 滚动条 =====
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: $bg-base; }
+::-webkit-scrollbar-thumb { background: $bg-border; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: $border-light; }

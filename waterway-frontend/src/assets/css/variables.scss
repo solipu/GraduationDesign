@@ -1,0 +1,59 @@
+// =============================================
+// 内河航道系统 - 工业航海风格设计变量
+// 深蓝钢铁色调，精密仪器感
+// =============================================
+
+// 主色调 - 深海蓝 + 信号橙
+$primary:       #0D6EFD;
+$primary-dark:  #0A58CA;
+$primary-light: #4C97FF;
+$accent:        #FF6B2B;
+$accent-light:  #FF8C55;
+$success:       #00C896;
+$warning:       #FFB830;
+$danger:        #FF4757;
+$info:          #54A0FF;
+
+// 背景色系
+$bg-base:       #0B1120;
+$bg-surface:    #111B2E;
+$bg-card:       #162035;
+$bg-hover:      #1C2A45;
+$bg-border:     #1E2D47;
+
+// 文字色系
+$text-primary:  #E8F0FE;
+$text-secondary:#8BA0C4;
+$text-muted:    #4A6080;
+$text-accent:   #4C97FF;
+
+// 边框
+$border-color:  #1E3A5F;
+$border-light:  #2A4A75;
+
+// 字体
+$font-display:  'Rajdhani', 'Source Han Sans CN', sans-serif;
+$font-body:     'Noto Sans SC', 'PingFang SC', sans-serif;
+$font-mono:     'JetBrains Mono', 'Fira Code', monospace;
+
+// 阴影
+$shadow-sm:     0 2px 8px rgba(0, 0, 0, 0.4);
+$shadow-md:     0 4px 20px rgba(0, 0, 0, 0.5);
+$shadow-lg:     0 8px 40px rgba(0, 0, 0, 0.6);
+$shadow-glow:   0 0 20px rgba(13, 110, 253, 0.25);
+$shadow-accent: 0 0 20px rgba(255, 107, 43, 0.3);
+
+// 圆角
+$radius-sm:     4px;
+$radius-md:     8px;
+$radius-lg:     12px;
+$radius-xl:     16px;
+
+// 过渡
+$transition:    all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+$transition-fast: all 0.15s ease;
+
+// 布局
+$sidebar-width: 240px;
+$sidebar-collapsed: 64px;
+$header-height: 60px;

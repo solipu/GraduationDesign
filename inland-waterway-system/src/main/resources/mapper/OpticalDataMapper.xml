@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.waterway.mapper.OpticalDataMapper">
+
+    <resultMap id="OpticalDataRM" type="com.waterway.entity.OpticalData">
+        <id column="id" property="id"/>
+        <result column="scene_id" property="sceneId"/>
+        <result column="file_name" property="fileName"/>
+        <result column="file_path" property="filePath"/>
+        <result column="file_size" property="fileSize"/>
+        <result column="file_type" property="fileType"/>
+        <result column="image_type" property="imageType"/>
+        <result column="width" property="width"/>
+        <result column="height" property="height"/>
+        <result column="channel" property="channel"/>
+        <result column="resolution" property="resolution"/>
+        <result column="capture_time" property="captureTime"/>
+        <result column="capture_device" property="captureDevice"/>
+        <result column="weather" property="weather"/>
+        <result column="visibility" property="visibility"/>
+        <result column="description" property="description"/>
+        <result column="tags" property="tags"/>
+        <result column="thumbnail_path" property="thumbnailPath"/>
+        <result column="upload_by" property="uploadBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="scene_name" property="sceneName"/>
+        <result column="uploader_name" property="uploaderName"/>
+    </resultMap>
+
+    <select id="findById" resultMap="OpticalDataRM">
+        SELECT o.*, s.name as scene_name, u.username as uploader_name
+        FROM optical_data o
+        LEFT JOIN scene s ON o.scene_id = s.id
+        LEFT JOIN user u ON o.upload_by = u.id
+        WHERE o.id = #{id}
+    </select>
+
+    <select id="queryList" parameterType="com.waterway.dto.DataQueryDTO" resultMap="OpticalDataRM">
+        SELECT o.*, s.name as scene_name, u.username as uploader_name
+        FROM optical_data o
+        LEFT JOIN scene s ON o.scene_id = s.id
+        LEFT JOIN user u ON o.upload_by = u.id
+        <where>
+            <if test="sceneId != null">
+                AND o.scene_id = #{sceneId}
+            </if>
+            <if test="dataSubType != null and dataSubType != ''">
+                AND o.image_type = #{dataSubType}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (o.file_name LIKE CONCAT('%',#{keyword},'%')
+                    OR o.description LIKE CONCAT('%',#{keyword},'%')
+                    OR o.tags LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+            <if test="startTime != null">
+                AND o.capture_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND o.capture_time &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <select id="findByIds" resultMap="OpticalDataRM">
+        SELECT o.*, s.name as scene_name
+        FROM optical_data o
+        LEFT JOIN scene s ON o.scene_id = s.id
+        WHERE o.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+</mapper>
