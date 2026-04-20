@@ -137,7 +137,7 @@ public class AcousticDataController {
      * @param sceneId 新的场景 ID（可选）
      * @return Result<?> 更新成功提示
      */
-    @PutMapping("/{id}")
+    @PostMapping("/{id}/update")
     public Result<?> update(
             @PathVariable Long id,
             @RequestParam(value = "file", required = false) MultipartFile file,

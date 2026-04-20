@@ -33,11 +33,12 @@
       <div class="sidebar-footer">
         <!-- 用户信息卡片：展开时显示 -->
         <div class="user-info" v-show="!collapsed">
-          <!-- 用户头像：显示用户名首字母 -->
-          <div class="user-avatar">{{ userInfo && userInfo.username ? userInfo.username[0].toUpperCase() : 'U' }}</div>
+          <!-- 用户头像：优先显示上传的头像，否则显示用户名首字母 -->
+          <img v-if="userInfo && userInfo.avatar" :src="getAvatarUrl(userInfo.avatar)" class="user-avatar-img" />
+          <div v-else class="user-avatar">{{ userInfo && userInfo.username ? userInfo.username[0].toUpperCase() : 'U' }}</div>
           <!-- 用户详情 -->
           <div class="user-detail">
-            <div class="user-name">{{ userInfo && userInfo.realName || userInfo && userInfo.username }}</div>
+            <div class="user-name">{{ userInfo && userInfo.username }}</div>
             <div class="user-role">{{ userInfo && userInfo.role === 'ADMIN' ? '管理员' : '普通用户' }}</div>
           </div>
         </div>
@@ -71,7 +72,8 @@
           <!-- 用户头像下拉菜单 -->
           <el-dropdown @command="handleCommand" trigger="click">
             <div class="header-avatar">
-              {{ userInfo && userInfo.username ? userInfo.username[0].toUpperCase() : 'U' }}
+              <img v-if="userInfo && userInfo.avatar" :src="getAvatarUrl(userInfo.avatar)" class="header-avatar-img" />
+              <span v-else>{{ userInfo && userInfo.username ? userInfo.username[0].toUpperCase() : 'U' }}</span>
             </div>
             <el-dropdown-menu slot="dropdown">
               <el-dropdown-item command="profile"><i class="el-icon-user"></i> 个人信息</el-dropdown-item>
@@ -116,8 +118,9 @@
     <el-dialog title="个人信息" :visible.sync="profileVisible" width="500px">
       <!-- 个人信息展示内容 -->
       <div class="profile-content">
-        <!-- 用户大头像 -->
-        <div class="profile-avatar">
+        <!-- 用户大头像：优先显示上传的头像 -->
+        <img v-if="userInfo && userInfo.avatar" :src="getAvatarUrl(userInfo.avatar)" class="profile-avatar-img" />
+        <div v-else class="profile-avatar">
           {{ userInfo && userInfo.username ? userInfo.username[0].toUpperCase() : 'U' }}
         </div>
         <!-- 用户详细信息列表 -->
@@ -229,6 +232,12 @@ export default {
       if (!time) return '-'
       return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
     },
+    // 获取头像 URL
+    getAvatarUrl(avatarPath) {
+      if (!avatarPath) return ''
+      if (avatarPath.startsWith('http')) return avatarPath
+      return '/api' + avatarPath
+    },
     // 处理用户下拉菜单命令
     handleCommand(cmd) {
       if (cmd === 'logout') {
@@ -264,6 +273,7 @@ export default {
 .layout {
   display: flex;
   height: 100vh;
+  width: 100vw;
   overflow: hidden;
   background: $bg-base;
   --sw: #{$sidebar-width};
@@ -438,6 +448,15 @@ export default {
   font-size: 14px;
 }
 
+// 侧边栏底部用户头像图片
+.user-avatar-img {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 // 用户名
 .user-name {
   font-size: 13px;
@@ -480,6 +499,7 @@ export default {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-width: 0; // 防止内容溢出
 }
 
 // 顶部导航栏
@@ -567,8 +587,16 @@ export default {
   font-weight: 700;
   cursor: pointer;
   transition: $transition;
+  overflow: hidden;
   /* 悬停发光效果 */
   &:hover { box-shadow: $shadow-glow; }
+}
+
+// 右上角头像图片
+.header-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 // 主内容区域
@@ -578,6 +606,7 @@ export default {
   overflow-x: hidden;
   padding: 24px;
   background: $bg-base;
+  min-height: 0; // 允许内容收缩
 }
 
 // ===== 个人信息弹窗样式 =====
@@ -602,6 +631,16 @@ export default {
   color: #fff;
   font-weight: 700;
   font-size: 40px;
+  box-shadow: 0 4px 12px rgba($primary, 0.3);
+}
+
+// 个人信息头像图片
+.profile-avatar-img {
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
   box-shadow: 0 4px 12px rgba($primary, 0.3);
 }
 

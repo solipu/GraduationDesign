@@ -75,4 +75,60 @@
         </foreach>
     </select>
 
+    <!-- 动态更新光学数据（只更新非空字段） -->
+    <update id="update" parameterType="com.waterway.entity.OpticalData">
+        UPDATE optical_data
+        <set>
+            <if test="sceneId != null">scene_id = #{sceneId},</if>
+            <if test="fileName != null">file_name = #{fileName},</if>
+            <if test="filePath != null">file_path = #{filePath},</if>
+            <if test="fileSize != null">file_size = #{fileSize},</if>
+            <if test="fileType != null">file_type = #{fileType},</if>
+            <if test="imageType != null">image_type = #{imageType},</if>
+            <if test="width != null">width = #{width},</if>
+            <if test="height != null">height = #{height},</if>
+            <if test="resolution != null">resolution = #{resolution},</if>
+            <if test="captureTime != null">capture_time = #{captureTime},</if>
+            <if test="captureDevice != null">capture_device = #{captureDevice},</if>
+            <if test="weather != null">weather = #{weather},</if>
+            <if test="visibility != null">visibility = #{visibility},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="tags != null">tags = #{tags},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 插入光学数据 -->
+    <insert id="insert" parameterType="com.waterway.entity.OpticalData" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO optical_data(scene_id,file_name,file_path,file_size,file_type,image_type,
+        width,height,channel,resolution,capture_time,capture_device,weather,visibility,
+        description,tags,thumbnail_path,upload_by)
+        VALUES(#{sceneId},#{fileName},#{filePath},#{fileSize},#{fileType},#{imageType},
+        #{width},#{height},#{channel},#{resolution},#{captureTime},#{captureDevice},#{weather},#{visibility},
+        #{description},#{tags},#{thumbnailPath},#{uploadBy})
+    </insert>
+
+    <!-- 删除光学数据 -->
+    <delete id="deleteById">
+        DELETE FROM optical_data WHERE id=#{id}
+    </delete>
+
+    <!-- 统计场景下的光学数据数量 -->
+    <select id="countBySceneId" resultType="int">
+        SELECT COUNT(*) FROM optical_data WHERE scene_id=#{sceneId}
+    </select>
+
+    <!-- 统计各场景光学数据数量 -->
+    <select id="countGroupByScene" resultType="map">
+        SELECT s.name as sceneName, COUNT(o.id) as count
+        FROM optical_data o LEFT JOIN scene s ON o.scene_id=s.id
+        GROUP BY o.scene_id, s.name ORDER BY count DESC
+    </select>
+
+    <!-- 统计各图像类型数量 -->
+    <select id="countGroupByType" resultType="map">
+        SELECT image_type as type, COUNT(*) as count FROM optical_data GROUP BY image_type
+    </select>
+
 </mapper>

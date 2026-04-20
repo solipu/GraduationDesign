@@ -14,7 +14,10 @@ export const userApi = {
   getById: (id) => request.get(`/admin/users/${id}`),
   update: (id, data) => request.put(`/admin/users/${id}`, data),
   toggleStatus: (id, status) => request.put(`/admin/users/${id}/status`, null, { params: { status } }),
-  delete: (id) => request.delete(`/admin/users/${id}`)
+  delete: (id) => request.delete(`/admin/users/${id}`),
+  uploadAvatar: (id, formData) => request.post(`/admin/users/${id}/avatar`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
 }
 
 // ===== 场景管理 =====
@@ -35,7 +38,12 @@ export const opticalApi = {
     headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: onProgress
   }),
-  update: (id, data) => request.put(`/optical/${id}`, data),
+  update: (id, data) => {
+    const isFormData = data instanceof FormData
+    return request.post(`/optical/${id}/update`, data, {
+      headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {}
+    })
+  },
   delete: (id) => request.delete(`/optical/${id}`),
   // ★ 修复：responseType 必须是 'blob'，这样拦截器才能正确跳过业务码判断
   download: (ids) => request({
@@ -55,7 +63,12 @@ export const acousticApi = {
     headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: onProgress
   }),
-  update: (id, data) => request.put(`/acoustic/${id}`, data),
+  update: (id, data) => {
+    const isFormData = data instanceof FormData
+    return request.post(`/acoustic/${id}/update`, data, {
+      headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {}
+    })
+  },
   delete: (id) => request.delete(`/acoustic/${id}`),
   // ★ 修复：同上
   download: (ids) => request({

@@ -259,6 +259,10 @@ export default {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto auto;
   gap: 16px;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .chart-card {

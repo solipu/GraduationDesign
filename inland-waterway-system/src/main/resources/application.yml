@@ -3,6 +3,7 @@ server:
   servlet:
     context-path: /api
 
+# 数据库配置
 spring:
   datasource:
     url: jdbc:mysql://localhost:3306/waterway_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -15,10 +16,13 @@ spring:
       max-file-size: 500MB
       max-request-size: 500MB
 
+# 配置mybatis
 mybatis:
+  ## 映射xml
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.waterway.entity
   configuration:
+    # 配置日志
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
@@ -35,10 +39,11 @@ jwt:
 # 文件存储路径配置
 file:
   upload:
-    base-path: ./uploads
-    optical-path: ./uploads/optical      # 光学图像
-    acoustic-path: ./uploads/acoustic    # 声学数据
-    result-path: ./uploads/results       # 分析结果
+    base-path: E:/GraduationDesign/GraduationDesign/inland-waterway-system/uploads
+    optical-path: E:/GraduationDesign/GraduationDesign/inland-waterway-system/uploads/optical      # 光学图像
+    acoustic-path: E:/GraduationDesign/GraduationDesign/inland-waterway-system/uploads/acoustic    # 声学数据
+    result-path: E:/GraduationDesign/GraduationDesign/inland-waterway-system/uploads/results       # 分析结果
+    avatar-path: E:/GraduationDesign/GraduationDesign/inland-waterway-system/uploads/avatars       # 用户头像
 
 logging:
   level:

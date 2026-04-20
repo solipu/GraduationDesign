@@ -4,10 +4,17 @@ import com.waterway.dto.Result;
 import com.waterway.entity.User;
 import com.waterway.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 用户管理控制器（仅管理员可访问）
@@ -33,6 +40,9 @@ public class UserController {
 
     @Autowired
     private UserMapper userMapper;
+
+    @Value("${file.upload.avatar-path:./uploads/avatars}")
+    private String avatarPath;
 
     /**
      * 查询所有用户列表
@@ -100,5 +110,84 @@ public class UserController {
     public Result<?> delete(@PathVariable Long id) {
         userMapper.deleteById(id);
         return Result.success("删除成功");
+    }
+
+    /**
+     * 上传用户头像
+     * 
+     * @param id 用户 ID
+     * @param file 头像文件（支持 JPG/PNG/GIF 格式）
+     * @return Result<?> 上传成功返回头像访问路径
+     */
+    @PostMapping("/{id}/avatar")
+    public Result<?> uploadAvatar(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        System.out.println("========== 开始上传头像 ==========");
+        System.out.println("用户ID: " + id);
+        System.out.println("文件名: " + file.getOriginalFilename());
+        System.out.println("文件大小: " + file.getSize());
+        System.out.println("头像存储路径配置: " + avatarPath);
+        
+        if (file.isEmpty()) {
+            System.out.println("错误: 文件为空");
+            return Result.error("请选择要上传的头像文件");
+        }
+
+        User user = userMapper.findById(id);
+        if (user == null) {
+            System.out.println("错误: 用户不存在");
+            return Result.error("用户不存在");
+        }
+
+        try {
+            // 获取文件扩展名
+            String originalFilename = file.getOriginalFilename();
+            String extension = originalFilename != null && originalFilename.contains(".")
+                    ? originalFilename.substring(originalFilename.lastIndexOf(".")) : ".jpg";
+
+            // 生成唯一文件名
+            String fileName = UUID.randomUUID().toString() + extension;
+            
+            // 使用项目运行目录下的相对路径
+            Path uploadPath = Paths.get(avatarPath).toAbsolutePath().normalize();
+            
+            System.out.println("当前工作目录: " + System.getProperty("user.dir"));
+            System.out.println("头像存储路径配置: " + avatarPath);
+            System.out.println("绝对路径: " + uploadPath.toString());
+            
+            // 创建目录（如果不存在）
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+                System.out.println("创建目录: " + uploadPath.toString());
+            }
+
+            // 保存文件
+            Path filePath = uploadPath.resolve(fileName);
+            System.out.println("文件保存路径: " + filePath.toString());
+            Files.write(filePath, file.getBytes());
+            
+            // 验证文件是否真的保存成功
+            if (Files.exists(filePath)) {
+                System.out.println("文件保存成功，大小: " + Files.size(filePath) + " bytes");
+            } else {
+                System.out.println("错误: 文件保存失败");
+                return Result.error("文件保存失败");
+            }
+
+            // 更新数据库中的头像路径
+            String avatarUrl = "/uploads/avatars/" + fileName;
+            System.out.println("数据库头像路径: " + avatarUrl);
+            
+            user.setAvatar(avatarUrl);
+            userMapper.update(user);
+            
+            System.out.println("数据库更新成功");
+            System.out.println("========== 头像上传完成 ==========");
+
+            return Result.success("头像上传成功", avatarUrl);
+        } catch (IOException e) {
+            System.out.println("IO异常: " + e.getMessage());
+            e.printStackTrace();
+            return Result.error("头像上传失败：" + e.getMessage());
+        }
     }
 }

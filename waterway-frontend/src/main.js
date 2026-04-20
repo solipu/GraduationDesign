@@ -23,6 +23,30 @@ Vue.use(ElementUI, { size: 'small' })
 
 Vue.config.productionTip = false
 
+// 抑制 ResizeObserver 无害错误警告
+const debounce = (fn, delay) => {
+  let timer = null
+  return function() {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => fn.apply(this, arguments), delay)
+  }
+}
+
+const _ResizeObserver = window.ResizeObserver
+window.ResizeObserver = class ResizeObserver extends _ResizeObserver {
+  constructor(callback) {
+    super(debounce((entries, observer) => {
+      try {
+        callback(entries, observer)
+      } catch (err) {
+        if (!err.message?.includes('ResizeObserver loop')) {
+          throw err
+        }
+      }
+    }, 16))
+  }
+}
+
 // 全局过滤器
 Vue.filter('formatDate', (val, fmt = 'YYYY-MM-DD HH:mm') =>
   val ? dayjs(val).format(fmt) : '-'

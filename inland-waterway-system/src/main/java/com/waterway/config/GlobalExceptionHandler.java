@@ -18,25 +18,20 @@ import java.util.stream.Collectors;
  * 2. MethodArgumentNotValidException - 参数校验异常
  * 3. MaxUploadSizeExceededException - 文件上传大小超限异常
  * 4. Exception - 其他未知异常
- * 
- * @author Waterway
- * @version 1.0
+ *
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     /**
      * 处理运行时异常
-     * 
-     * @param e RuntimeException 实例
-     * @return Result<?> 标准化错误响应，HTTP 状态码 200
+     *
      */
     @ExceptionHandler(RuntimeException.class)
     @ResponseStatus(HttpStatus.OK)
     public Result<?> handleRuntimeException(RuntimeException e) {
         return Result.error(e.getMessage());
     }
-
     /**
      * 处理参数校验异常（@Validated/@Valid 注解校验失败）
      * 

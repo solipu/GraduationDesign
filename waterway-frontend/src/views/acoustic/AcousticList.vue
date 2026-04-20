@@ -68,7 +68,7 @@
         <template slot-scope="{row}">{{ formatDate(row.captureTime) }}</template>
       </el-table-column>
       <el-table-column label="操作" width="160" fixed="right">
-        <template slot-scope="{row}">
+        <template slot-scope="{row}" >
           <el-button type="text" size="mini" @click="detailRow = row; detailVisible = true">查看</el-button>
           <el-button v-if="isAudioFile(row.fileType)" type="text" size="mini"
                      style="color:#00C896" @click="openAudioPlayer(row)">播放</el-button>
@@ -208,8 +208,39 @@
     </el-dialog>
 
     <!-- 编辑弹窗 -->
-    <el-dialog title="编辑声学数据" :visible.sync="editVisible" width="540px">
+    <el-dialog title="编辑声学数据" :visible.sync="editVisible" width="540px" @close="editFile = null; editFilePreview = ''">
       <el-form :model="editForm" ref="editForm" label-width="100px">
+        <el-form-item label="当前文件">
+          <div class="edit-file-preview">
+            <audio v-if="isAudioFile(editForm.fileType)" controls :src="getPreviewUrl(editForm.filePath)" class="edit-current-audio" />
+            <div v-else-if="editForm.filePath" class="edit-current-file">
+              <i class="el-icon-document"></i>
+              <span>{{ editForm.fileName }}</span>
+            </div>
+            <i v-else class="el-icon-headset edit-no-file"></i>
+          </div>
+        </el-form-item>
+        <el-form-item label="替换文件">
+          <el-upload
+            class="edit-uploader"
+            action="#"
+            :auto-upload="false"
+            :show-file-list="false"
+            :before-upload="beforeEditUpload"
+            :on-change="handleEditFileChange"
+            accept=".wav,.mp3,.flac,.ogg,.dat,.bmp,.png">
+            <div v-if="editFilePreview" class="edit-upload-preview">
+              <i class="el-icon-document"></i>
+              <span>{{ editFile.name }}</span>
+            </div>
+            <div v-else class="edit-upload-placeholder">
+              <i class="el-icon-upload2"></i>
+              <span>点击替换文件</span>
+            </div>
+          </el-upload>
+          <div v-if="editFile" class="edit-file-tip">已选择: {{ editFile.name }}</div>
+        </el-form-item>
+        
         <el-form-item label="所属场景">
           <el-select v-model="editForm.sceneId" style="width:100%" placeholder="请选择场景">
             <el-option v-for="scene in scenes" :key="scene.id" :label="scene.name" :value="scene.id" />
@@ -277,6 +308,8 @@ export default {
       editVisible: false,
       editForm: {},
       editSaving: false,
+      editFile: null,
+      editFilePreview: '',
       downloading: false,
       acousticTypeMap: { 'SONAR': '主动声纳', 'HYDROPHONE': '水听器', 'PASSIVE': '被动声学' },
       detailFields: [
@@ -400,7 +433,6 @@ export default {
           fd.append('file', rawFile)
           fd.append('sceneId', this.uploadForm.sceneId)
           fd.append('acousticType', this.uploadForm.acousticType || 'SONAR')
-          // ★ 修复：只有非空值才 append
           if (this.uploadForm.frequencyRange) fd.append('frequencyRange', this.uploadForm.frequencyRange)
           if (this.uploadForm.sampleRate) fd.append('sampleRate', this.uploadForm.sampleRate)
           if (this.uploadForm.depth != null && this.uploadForm.depth !== '') fd.append('depth', this.uploadForm.depth)
@@ -454,46 +486,69 @@ export default {
     // ========== 编辑 ==========
     openEdit(row) {
       this.editForm = { ...row }
+      this.editFile = null
+      this.editFilePreview = ''
       this.editVisible = true
+    },
+    beforeEditUpload(file) {
+      const validTypes = ['.wav', '.mp3', '.flac', '.ogg', '.dat', '.bmp', '.png', '.jpg', '.jpeg']
+      const ext = '.' + file.name.split('.').pop().toLowerCase()
+      if (!validTypes.includes(ext)) {
+        this.$message.error('只能上传 WAV/MP3/FLAC/OGG/DAT/BMP/PNG 格式的文件!')
+        return false
+      }
+      const isLt500M = file.size / 1024 / 1024 < 500
+      if (!isLt500M) {
+        this.$message.error('文件大小不能超过 500MB!')
+        return false
+      }
+      return false // 阻止自动上传
+    },
+    handleEditFileChange(file) {
+      this.editFile = file.raw || file
+      this.editFilePreview = true
     },
     async saveEdit() {
       try {
-        // 过滤掉不需要提交的字段
-        const data = {}
+        this.editSaving = true
+        
+        // 使用 FormData 上传（支持文件）
+        const formData = new FormData()
+        
+        // 如果有新文件，添加文件
+        if (this.editFile) {
+          formData.append('file', this.editFile)
+        }
+        
+        // 添加需要更新的字段
         Object.keys(this.editForm).forEach(key => {
           // 跳过 id、createTime、updateTime、uploaderName、sceneName、filePath、fileName、fileSize、fileType、spectrogramPath、uploadBy
           if (['id', 'createTime', 'updateTime', 'uploaderName', 'sceneName', 'filePath', 'fileName', 'fileSize', 'fileType', 'spectrogramPath', 'uploadBy'].includes(key)) {
             return
           }
           const value = this.editForm[key]
-          // 只有非空值才添加（但 sceneId、sampleRate、depth 必须添加，即使是 0）
-          if (key === 'sceneId' || key === 'sampleRate' || key === 'depth' || (value !== null && value !== undefined && value !== '')) {
-            data[key] = value
+          // 只有非空值才添加
+          if (value !== null && value !== undefined && value !== '') {
+            formData.append(key, value)
           }
         })
         
-        console.log('编辑表单数据:', this.editForm)
-        console.log('过滤后的提交数据:', data)
+        console.log('编辑提交数据:', this.editForm)
+        console.log('是否有文件:', !!this.editFile)
         
-        // 将数据转换为 URLSearchParams 格式
-        const params = new URLSearchParams()
-        Object.keys(data).forEach(key => {
-          if (data[key] !== null && data[key] !== undefined) {
-            params.append(key, data[key])
-          }
-        })
-        
-        console.log('转换后的参数:', params.toString())
-        
-        // 调用更新接口
-        await acousticApi.update(this.editForm.id, params)
+        // 调用更新接口（使用 FormData）
+        await acousticApi.update(this.editForm.id, formData)
         this.$message.success('更新成功')
         
         this.editVisible = false
+        this.editFile = null
+        this.editFilePreview = ''
         this.loadData()
       } catch (e) {
         console.error('更新失败', e)
         this.$message.error('更新失败：' + (e.response?.data?.message || e.message || '未知错误'))
+      } finally {
+        this.editSaving = false
       }
     },
 
@@ -712,5 +767,131 @@ export default {
   margin-top: 12px;
   font-size: 12px;
   color: $text-muted;
+}
+
+// ========== 编辑弹窗文件上传样式 ==========
+.edit-file-preview {
+  width: 100%;
+  min-height: 80px;
+  background: #0a0e1a;
+  border-radius: $radius-md;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid $border-color;
+  overflow: hidden;
+  
+  .edit-current-audio {
+    width: 100%;
+    max-width: 100%;
+    height: 40px;
+  }
+  
+  .edit-current-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    background: rgba($primary, 0.1);
+    border-radius: $radius-md;
+    
+    i {
+      font-size: 24px;
+      color: $primary;
+    }
+    
+    span {
+      font-size: 13px;
+      color: $text-primary;
+    }
+  }
+  
+  .edit-no-file {
+    font-size: 48px;
+    color: $text-muted;
+    opacity: 0.3;
+  }
+}
+
+.edit-uploader {
+  display: inline-block;
+  
+  ::v-deep .el-upload {
+    display: block;
+  }
+}
+
+.edit-upload-preview {
+  width: 120px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba($success, 0.1);
+  border: 2px dashed $success;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    border-color: #00ffaa;
+    box-shadow: 0 0 12px rgba($success, 0.3);
+  }
+  
+  i {
+    font-size: 24px;
+    color: $success;
+  }
+  
+  span {
+    font-size: 11px;
+    color: $text-primary;
+    word-break: break-all;
+    text-align: center;
+  }
+}
+
+.edit-upload-placeholder {
+  width: 120px;
+  height: 80px;
+  border: 2px dashed $border-color;
+  border-radius: $radius-md;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: rgba($bg-base, 0.5);
+  
+  &:hover {
+    border-color: $primary;
+    background: rgba($primary, 0.05);
+    
+    i {
+      color: $primary-light;
+    }
+  }
+  
+  i {
+    font-size: 28px;
+    color: $text-muted;
+    transition: color 0.3s ease;
+  }
+  
+  span {
+    font-size: 12px;
+    color: $text-muted;
+  }
+}
+
+.edit-file-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: $success;
+  font-family: var(--font-mono);
 }
 </style>

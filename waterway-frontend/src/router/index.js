@@ -81,4 +81,24 @@ router.beforeEach((to, from, next) => {
 
 router.afterEach(() => NProgress.done())
 
+// 捕获导航守卫重定向错误（Vue Router 将 next('/path') 视为导航中断）
+const originalPush = VueRouter.prototype.push
+VueRouter.prototype.push = function push(location) {
+  return originalPush.call(this, location).catch(err => {
+    // 忽略重定向错误
+    if (err.name !== 'NavigationDuplicated' && !err.message?.includes('Redirected')) {
+      throw err
+    }
+  })
+}
+
+const originalReplace = VueRouter.prototype.replace
+VueRouter.prototype.replace = function replace(location) {
+  return originalReplace.call(this, location).catch(err => {
+    if (err.name !== 'NavigationDuplicated' && !err.message?.includes('Redirected')) {
+      throw err
+    }
+  })
+}
+
 export default router

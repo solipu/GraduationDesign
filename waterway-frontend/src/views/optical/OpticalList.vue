@@ -211,8 +211,32 @@
     </el-dialog>
 
     <!-- 编辑弹窗 -->
-    <el-dialog title="编辑光学数据" :visible.sync="editVisible" width="540px">
+    <el-dialog title="编辑光学数据" :visible.sync="editVisible" width="540px" @close="editFile = null; editFilePreview = ''">
       <el-form :model="editForm" ref="editForm" label-width="100px">
+        <el-form-item label="当前图像">
+          <div class="edit-image-preview">
+            <img v-if="editForm.filePath" :src="getPreviewUrl(editForm.filePath)" class="edit-current-img" />
+            <i v-else class="el-icon-picture-outline edit-no-image"></i>
+          </div>
+        </el-form-item>
+        <el-form-item label="替换图像">
+          <el-upload
+            class="edit-uploader"
+            action="#"
+            :auto-upload="false"
+            :show-file-list="false"
+            :before-upload="beforeEditUpload"
+            :on-change="handleEditFileChange"
+            accept=".jpg,.jpeg,.png,.tiff,.bmp">
+            <img v-if="editFilePreview" :src="editFilePreview" class="edit-upload-preview" />
+            <div v-else class="edit-upload-placeholder">
+              <i class="el-icon-upload2"></i>
+              <span>点击替换图片</span>
+            </div>
+          </el-upload>
+          <div v-if="editFile" class="edit-file-tip">已选择: {{ editFile.name }}</div>
+        </el-form-item>
+        
         <el-form-item label="图像类型">
           <el-select v-model="editForm.imageType" style="width:100%">
             <el-option label="可见光" value="VISIBLE" />
@@ -245,7 +269,13 @@
         </el-form-item>
         
         <el-form-item label="天气条件">
-          <el-input v-model="editForm.weather" />
+          <el-select v-model="editForm.weather" style="width:100%" clearable>
+            <el-option label="晴" value="晴" />
+            <el-option label="多云" value="多云" />
+            <el-option label="阴" value="阴" />
+            <el-option label="雨" value="雨" />
+            <el-option label="雾" value="雾" />
+          </el-select>
         </el-form-item>
         <el-form-item label="采集设备">
           <el-input v-model="editForm.captureDevice" />
@@ -287,6 +317,8 @@ export default {
       editVisible: false,
       editForm: {},
       editSaving: false,
+      editFile: null,
+      editFilePreview: '',
       downloading: false,
       imageTypeMap: { 'VISIBLE': '可见光', 'INFRARED': '红外', 'NIGHT': '夜视' }
     }
@@ -425,58 +457,77 @@ export default {
     openEditDialog(row) {
       console.log('原始行数据:', row)
       this.editForm = { ...row }
+      this.editFile = null
+      this.editFilePreview = ''
       console.log('编辑表单初始化后:', this.editForm)
       console.log('width:', this.editForm.width, 'height:', this.editForm.height)
       this.editVisible = true
     },
+    beforeEditUpload(file) {
+      const isImage = ['image/jpeg', 'image/png', 'image/bmp', 'image/tiff', 'image/gif'].includes(file.type)
+      const isLt100M = file.size / 1024 / 1024 < 100
+      if (!isImage) {
+        this.$message.error('只能上传 JPG/PNG/TIFF/BMP/GIF 格式的图片!')
+        return false
+      }
+      if (!isLt100M) {
+        this.$message.error('图片大小不能超过 100MB!')
+        return false
+      }
+      return false // 阻止自动上传
+    },
+    handleEditFileChange(file) {
+      this.editFile = file.raw || file
+      // 生成预览图
+      if (file.raw || file) {
+        const reader = new FileReader()
+        reader.onload = (e) => {
+          this.editFilePreview = e.target.result
+        }
+        reader.readAsDataURL(this.editFile)
+      }
+    },
     async handleEditSave() {
       try {
-        // 过滤掉不需要提交的字段
-        const data = {}
+        this.editSaving = true
+        
+        // 使用 FormData 上传（支持文件）
+        const formData = new FormData()
+        
+        // 如果有新文件，添加文件
+        if (this.editFile) {
+          formData.append('file', this.editFile)
+        }
+        
+        // 添加需要更新的字段
         Object.keys(this.editForm).forEach(key => {
           // 跳过 id、createTime、updateTime、uploaderName、sceneName、thumbnailPath、filePath、fileName、fileSize、fileType、uploadBy
           if (['id', 'createTime', 'updateTime', 'uploaderName', 'sceneName', 'thumbnailPath', 'filePath', 'fileName', 'fileSize', 'fileType', 'uploadBy'].includes(key)) {
             return
           }
           const value = this.editForm[key]
-          // 只有非空值才添加（但 sceneId、width、height 必须添加）
-          if (key === 'sceneId' || key === 'width' || key === 'height' || (value !== null && value !== undefined && value !== '')) {
-            data[key] = value
+          // 只有非空值才添加
+          if (value !== null && value !== undefined && value !== '') {
+            formData.append(key, value)
           }
         })
         
-        // 如果修改了 width 或 height，自动更新 resolution 字段
-        if (data.width != null || data.height != null) {
-          const w = data.width != null ? data.width : this.editForm.width
-          const h = data.height != null ? data.height : this.editForm.height
-          if (w && h) {
-            data.resolution = `${w} x ${h}`
-          }
-        }
+        console.log('编辑提交数据:', this.editForm)
+        console.log('是否有文件:', !!this.editFile)
         
-        console.log('编辑表单数据:', this.editForm)
-        console.log('过滤后的提交数据:', data)
-        console.log('宽度:', this.editForm.width, '高度:', this.editForm.height)
-        
-        // 将数据转换为 URLSearchParams 格式
-        const params = new URLSearchParams()
-        Object.keys(data).forEach(key => {
-          if (data[key] !== null && data[key] !== undefined) {
-            params.append(key, data[key])
-          }
-        })
-        
-        console.log('转换后的参数:', params.toString())
-        
-        // 调用更新接口
-        await opticalApi.update(this.editForm.id, params)
+        // 调用更新接口（使用 FormData）
+        await opticalApi.update(this.editForm.id, formData)
         this.$message.success('更新成功')
         
         this.editVisible = false
+        this.editFile = null
+        this.editFilePreview = ''
         this.loadData()
       } catch (e) {
         console.error('更新失败', e)
         this.$message.error('更新失败：' + (e.response?.data?.message || e.message || '未知错误'))
+      } finally {
+        this.editSaving = false
       }
     },
 
@@ -693,5 +744,96 @@ export default {
     line-height: 1.6;
     color: $text-secondary;
   }
+}
+
+// ========== 编辑弹窗图片上传样式 ==========
+.edit-image-preview {
+  width: 100%;
+  height: 160px;
+  background: #0a0e1a;
+  border-radius: $radius-md;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid $border-color;
+  overflow: hidden;
+  
+  .edit-current-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 4px;
+  }
+  
+  .edit-no-image {
+    font-size: 48px;
+    color: $text-muted;
+    opacity: 0.3;
+  }
+}
+
+.edit-uploader {
+  display: inline-block;
+  
+  ::v-deep .el-upload {
+    display: block;
+  }
+}
+
+.edit-upload-preview {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: $radius-md;
+  border: 2px dashed $primary;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    border-color: $primary-light;
+    box-shadow: 0 0 12px rgba($primary, 0.3);
+  }
+}
+
+.edit-upload-placeholder {
+  width: 120px;
+  height: 120px;
+  border: 2px dashed $border-color;
+  border-radius: $radius-md;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: rgba($bg-base, 0.5);
+  
+  &:hover {
+    border-color: $primary;
+    background: rgba($primary, 0.05);
+    
+    i {
+      color: $primary-light;
+    }
+  }
+  
+  i {
+    font-size: 32px;
+    color: $text-muted;
+    transition: color 0.3s ease;
+  }
+  
+  span {
+    font-size: 12px;
+    color: $text-muted;
+  }
+}
+
+.edit-file-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: $success;
+  font-family: var(--font-mono);
 }
 </style>

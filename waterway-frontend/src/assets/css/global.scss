@@ -31,14 +31,19 @@
 
 html, body {
   height: 100%;
+  width: 100%;
   font-family: $font-body;
   font-size: 14px;
   color: $text-primary;
   background: $bg-base;
   -webkit-font-smoothing: antialiased;
+  overflow: hidden; // 防止页面滚动
 }
 
-#app { height: 100%; }
+#app { 
+  height: 100%;
+  width: 100%;
+}
 
 a { color: $primary-light; text-decoration: none; }
 a:hover { color: $accent-light; }

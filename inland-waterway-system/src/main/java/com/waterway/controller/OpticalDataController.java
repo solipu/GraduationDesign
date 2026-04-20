@@ -150,7 +150,7 @@ public class OpticalDataController {
      * @param sceneId 新的场景 ID（可选）
      * @return Result<?> 更新成功提示
      */
-    @PutMapping("/{id}")
+    @PostMapping("/{id}/update")
     @PreAuthorize("hasRole('ADMIN')")
     public Result<?> update(
             @PathVariable Long id,
@@ -165,6 +165,15 @@ public class OpticalDataController {
             @RequestParam(value = "tags", required = false) String tags,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "sceneId", required = false) Long sceneId) {
+        
+        // 调试日志
+        System.out.println("[光学数据更新] ID: " + id);
+        System.out.println("[光学数据更新] 接收到文件: " + (file != null ? file.getOriginalFilename() : "null"));
+        System.out.println("[光学数据更新] imageType: " + imageType);
+        System.out.println("[光学数据更新] weather: " + weather);
+        System.out.println("[光学数据更新] captureDevice: " + captureDevice);
+        System.out.println("[光学数据更新] width: " + width);
+        System.out.println("[光学数据更新] height: " + height);
         
         OpticalData data = new OpticalData();
         data.setId(id);
